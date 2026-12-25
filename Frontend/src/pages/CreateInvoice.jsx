@@ -1,100 +1,128 @@
 import React, { useEffect, useState } from "react";
-import InvoiceForm from "../components/InvoiceForm";
-import { resetInvoice, setInvoiceNumber } from "../features/invoice/invoiceSlice";
-import { addInvoiceToStore } from "../features/all invoices/allInvoicesSlice";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
+import InvoiceForm from "../components/InvoiceForm";
 import Button from "../components/Button";
-import { generatePDF } from "../utilities/generatePDF";
+import {
+  resetInvoice,
+  setClientDetails,
+  setInvoiceNumber
+} from "../features/invoice/invoiceSlice";
+import { addInvoiceToStore } from "../features/all invoices/allInvoicesSlice";
 import { incrementInvoice } from "../features/invoice/invoiceCounter";
-import { useNavigate } from "react-router-dom";
+import { generatePDF } from "../utilities/generatePDF";
 import { api } from "../services/api";
+import { useToast } from "../context/ToastContext";
 
 export default function CreateInvoice() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { lastNumber } = useSelector((state) => state.invoiceCounter);
+  const location = useLocation();
+  const { showToast } = useToast();
   const invoice = useSelector((state) => state.invoice);
 
-  const [buttonDisabled, setButtonDisabled] = useState(false);
+  const [nextNumber, setNextNumber] = useState("");
   const [printState, setPrintState] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
+    let active = true;
     dispatch(resetInvoice());
-  }, [dispatch]);
 
-  // Form validation state
-  useEffect(() => {
-    const hasName = Boolean(invoice.clientName?.trim());
-    const hasCountry = Boolean(invoice.clientAddress?.country?.trim());
-    const hasCity = Boolean(invoice.clientAddress?.city?.trim());
-    const hasFirstProduct =
-      Boolean(invoice.products?.[0]?.product_name?.trim()) &&
-      Number(invoice.products?.[0]?.product_price) > 0;
-
-    if (hasName && hasCountry && hasCity && hasFirstProduct) {
-      setButtonDisabled(false);
-    } else {
-      setButtonDisabled(true);
+    if (location.state?.client) {
+      dispatch(setClientDetails(location.state.client));
     }
-  }, [invoice]);
+
+    const loadNextNumber = async () => {
+      const formatted = await api.getNextInvoiceNumberFormatted();
+      if (active) setNextNumber(formatted);
+    };
+    loadNextNumber();
+
+    return () => {
+      active = false;
+    };
+  }, [dispatch, location.state]);
+
+  // Validation
+  const hasName = Boolean(invoice.clientName?.trim());
+  const hasCountry = Boolean(invoice.clientAddress?.country?.trim());
+  const hasCity = Boolean(invoice.clientAddress?.city?.trim());
+  const hasValidProduct = (invoice.products || []).some(
+    (p) => Boolean(p.product_name?.trim()) && Number(p.product_price) > 0
+  );
+  const isFormValid = hasName && hasCountry && hasCity && hasValidProduct;
 
   const handleFormSubmission = async () => {
-    if (isSubmitting) return;
+    if (isSubmitting || !isFormValid) return;
     setIsSubmitting(true);
 
     try {
-      const invoiceNumber = `INV-2025-${String(lastNumber).padStart(3, "0")}`;
+      const invoiceNumber = nextNumber || (await api.getNextInvoiceNumberFormatted());
       dispatch(setInvoiceNumber(invoiceNumber));
-      dispatch(incrementInvoice());
 
+      const cleanedProducts = (invoice.products || []).filter((p) => p.product_name?.trim());
       const invoiceToSend = {
         ...invoice,
+        products: cleanedProducts.length > 0 ? cleanedProducts : invoice.products,
         invoiceNumber,
         status: invoice.draft ? "draft" : (invoice.status || "pending"),
         total_price: invoice.total_price || 0
       };
 
       const saved = await api.createInvoice(invoiceToSend);
+      dispatch(incrementInvoice());
       dispatch(addInvoiceToStore(saved));
       dispatch(resetInvoice());
 
-      if (printState) {
+      showToast(`Invoice ${saved.invoiceNumber} created successfully!`, "success");
+
+      if (printState && !saved.draft) {
         generatePDF(saved);
       }
 
       navigate("/invoices");
     } catch (error) {
       console.error("Failed to create invoice:", error);
+      showToast("Failed to save invoice. Please try again.", "error");
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div>
-      <InvoiceForm
-        printState={printState}
-        setPrintState={setPrintState}
-        title="Create New Invoice"
-      >
-        <div className="flex gap-4 items-center">
+    <InvoiceForm
+      printState={printState}
+      setPrintState={setPrintState}
+      title="Create New Invoice"
+      previewNumber={nextNumber}
+    >
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-3 items-center">
           <Button
             type="button"
+            icon={<i className="fa-solid fa-floppy-disk"></i>}
             text={isSubmitting ? "Saving..." : "Save Invoice"}
             style="btn_primary"
-            disabled={buttonDisabled || isSubmitting}
+            disabled={!isFormValid || isSubmitting}
             fun={handleFormSubmission}
           />
           <button
             type="button"
             onClick={() => navigate("/invoices")}
-            className="px-5 py-2.5 rounded text-gray-600 hover:bg-gray-100 font-medium text-sm transition-colors cursor-pointer"
+            className="px-5 h-[2.75rem] rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 font-semibold text-sm transition-colors cursor-pointer"
           >
             Cancel
           </button>
         </div>
-      </InvoiceForm>
-    </div>
+
+        {!isFormValid && (
+          <p className="text-xs text-amber-600 flex items-center gap-1.5">
+            <i className="fa-solid fa-circle-info"></i>
+            Fill client name, country, city, and at least one item with price &gt; 0.
+          </p>
+        )}
+      </div>
+    </InvoiceForm>
   );
 }

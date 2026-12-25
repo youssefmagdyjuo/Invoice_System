@@ -1,79 +1,49 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from "react";
 
-const Toast = ({
-    message,
-    type = 'info',
-    duration = 3000,
-    onClose,
-    isVisible = true,
-}) => {
-    const [show, setShow] = useState(isVisible);
+const Toast = ({ message, type = "info", duration = 3200, onClose }) => {
+  useEffect(() => {
+    if (!duration) return undefined;
+    const timer = setTimeout(() => {
+      if (onClose) onClose();
+    }, duration);
+    return () => clearTimeout(timer);
+  }, [duration, onClose]);
 
-    useEffect(() => {
-        // schedule the prop -> state sync to avoid synchronous setState inside the effect
-        const syncTimer = setTimeout(() => setShow(isVisible), 0);
+  const toastTypeStyles = {
+    success: "bg-emerald-600 text-white border-emerald-700",
+    error: "bg-rose-600 text-white border-rose-700",
+    warning: "bg-amber-500 text-white border-amber-600",
+    info: "bg-cyan-600 text-white border-cyan-700"
+  };
 
-        let dismissTimer;
-        if (isVisible && duration) {
-            dismissTimer = setTimeout(() => {
-                setShow(false);
-                onClose && onClose();
-            }, duration);
-        }
+  const toastIcons = {
+    success: "fa-circle-check",
+    error: "fa-circle-exclamation",
+    warning: "fa-triangle-exclamation",
+    info: "fa-circle-info"
+  };
 
-        return () => {
-            clearTimeout(syncTimer);
-            if (dismissTimer) clearTimeout(dismissTimer);
-        };
-    }, [duration, isVisible, onClose]);
-
-    if (!show) return null;
-
-    const toastTypeStyles = {
-        success: 'bg-[var(--primary-color)] border-l-4 border-[var(--primary-color)] text-white',
-        error: 'bg-danger border-l-4 border-primary text-white',
-        info: 'bg-primary-disabled border-l-4 border-primary text-white'
-    };
-
-    const toastIcons = {
-        success: '✓',
-        error: '✕',
-        info: 'ℹ'
-    };
-
-    return (
-        <div
-            className={`
-                fixed bottom-20 right-4 
-                min-w-[300px] max-w-[400px] 
-                z-50 rounded-lg shadow-xl 
-                bg-[var(--secondry-color)] transition-all duration-300 ease-in-out
-                ${toastTypeStyles[type]}
-                animate-fade-in-down 
-            `}
-        >
-            <div className="flex items-center justify-between px-4 py-3">
-                <div className="flex items-center space-x-2">
-                    <span className="font-bold text-lg">{toastIcons[type]}</span>
-                    <p className="font-medium">{message}</p>
-                </div>
-
-                <button
-                    className={`
-                        opacity-100 hover:opacity-100 
-                        transition-opacity duration-200 
-                        text-2xl font-bold focus:outline-none
-                    `}
-                    onClick={() => {
-                        setShow(false);
-                        onClose && onClose();
-                    }}
-                >
-                    ×
-                </button>
-            </div>
-        </div>
-    );
+  return (
+    <div
+      role="status"
+      className={`min-w-[280px] max-w-[380px] rounded-lg shadow-xl border px-4 py-3 flex items-center justify-between gap-3 transition-all ${
+        toastTypeStyles[type] || toastTypeStyles.info
+      }`}
+    >
+      <div className="flex items-center gap-2.5 text-sm font-medium">
+        <i className={`fa-solid ${toastIcons[type] || toastIcons.info} text-base`}></i>
+        <span>{message}</span>
+      </div>
+      <button
+        type="button"
+        aria-label="Close notification"
+        className="text-white/80 hover:text-white text-lg leading-none cursor-pointer"
+        onClick={() => onClose && onClose()}
+      >
+        &times;
+      </button>
+    </div>
+  );
 };
 
 export default Toast;

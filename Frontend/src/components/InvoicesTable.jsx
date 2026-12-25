@@ -1,111 +1,276 @@
-import React, { useState } from 'react'
-import { useSelector } from 'react-redux';
-import { Link } from 'react-router-dom';
-import PopUpLayout from './PopUpLayout';
-import DeletePopUp from './DeletePopUp';
-import { generatePDF } from '../utilities/generatePDF';
+import React, { useEffect, useRef, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { Link } from "react-router-dom";
+import PopUpLayout from "./PopUpLayout";
+import DeletePopUp from "./DeletePopUp";
+import { generatePDF } from "../utilities/generatePDF";
+import { api } from "../services/api";
+import {
+  addInvoiceToStore,
+  updateInvoiceInStore
+} from "../features/all invoices/allInvoicesSlice";
+import { useToast } from "../context/ToastContext";
 
-export default function InvoicesTable({ stateInvoiceUi, clientName, clientPhone, clientCountry, invoiceDate }) {
-    const [openPopUp, setOpenPopUp] = useState(false)
-    const [id, setId] = useState(null)
-    const { invoices } = useSelector((state) => state.allInvoices);
-    const [openOptionsIndex, setOpenOptionsIndex] = React.useState(null);
+const statusStyles = {
+  paid: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  pending: "bg-amber-50 text-amber-700 border-amber-200",
+  overdue: "bg-rose-50 text-rose-700 border-rose-200",
+  draft: "bg-slate-100 text-slate-600 border-slate-200"
+};
 
-    // ================================
-    // 1) FILTER BY STATE (all / saved / draft)
-    // ================================
-    const filteredByStatus = invoices.filter((inv) => {
-        if (stateInvoiceUi === "all") return true;
-        if (stateInvoiceUi === "saved") return inv.draft === false;
-        if (stateInvoiceUi === "draft") return inv.draft === true;
+export default function InvoicesTable({
+  stateInvoiceUi,
+  clientName,
+  clientPhone,
+  clientCountry,
+  invoiceDate,
+  currency = "$"
+}) {
+  const dispatch = useDispatch();
+  const { showToast } = useToast();
+  const [openPopUp, setOpenPopUp] = useState(false);
+  const [selectedId, setSelectedId] = useState(null);
+  const [openOptionsId, setOpenOptionsId] = useState(null);
+  const menuRef = useRef(null);
+
+  const { invoices } = useSelector((state) => state.allInvoices);
+
+  // Close actions menu on outside click
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setOpenOptionsId(null);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const getStatus = (inv) => inv.status || (inv.draft ? "draft" : "pending");
+
+  // 1) Filter by status card
+  const filteredByStatus = invoices.filter((inv) => {
+    const status = getStatus(inv);
+    if (stateInvoiceUi === "all") return true;
+    if (stateInvoiceUi === "saved") return !inv.draft;
+    if (stateInvoiceUi === "draft") return status === "draft" || inv.draft === true;
+    return status === stateInvoiceUi;
+  });
+
+  // 2) Case-insensitive search filter (name/invoice # + phone + country + date)
+  const nameQuery = (clientName || "").trim().toLowerCase();
+  const phoneQuery = (clientPhone || "").trim().toLowerCase();
+  const countryQuery = (clientCountry || "").trim().toLowerCase();
+
+  const filteredInvoices = filteredByStatus.filter((inv) => {
+    const invName = (inv.clientName || "").toLowerCase();
+    const invNumber = (inv.invoiceNumber || "").toLowerCase();
+    const invPhone = (inv.clientPhone || "").toLowerCase();
+    const invCountry = (inv.clientAddress?.country || "").toLowerCase();
+    const invDateStr = inv.date ? inv.date.split("T")[0] : "";
+
+    const matchName = !nameQuery || invName.includes(nameQuery) || invNumber.includes(nameQuery);
+    const matchPhone = !phoneQuery || invPhone.includes(phoneQuery);
+    const matchCountry = !countryQuery || invCountry.includes(countryQuery);
+    const matchDate = !invoiceDate || invDateStr === invoiceDate;
+    return matchName && matchPhone && matchCountry && matchDate;
+  });
+
+  const handleTogglePaid = async (invoice) => {
+    const currentStatus = getStatus(invoice);
+    const nextStatus = currentStatus === "paid" ? "pending" : "paid";
+    const updated = await api.updateInvoice(invoice._id, {
+      status: nextStatus,
+      draft: false
     });
+    if (updated) {
+      dispatch(updateInvoiceInStore(updated));
+      showToast(
+        `${invoice.invoiceNumber} marked as ${nextStatus}.`,
+        "success"
+      );
+    }
+    setOpenOptionsId(null);
+  };
 
-    // ================================
-    // 2) SEARCH FILTER (name + phone + country + date)
-    // ================================
-    const filteredInvoices = filteredByStatus.filter((inv) => {
-        const matchName = inv.clientName.includes(clientName);
-        const matchPhone = inv.clientPhone.includes(clientPhone);
-        const matchCountry = inv.clientAddress.country.includes(clientCountry);
-        const invoiceDateFormatted = inv.date.split("T")[0];
-        const matchDate = invoiceDate ? invoiceDateFormatted === invoiceDate : true;
-        return matchName && matchPhone && matchCountry && matchDate;
-    });
+  const handleDuplicate = async (invoice) => {
+    const copy = await api.duplicateInvoice(invoice._id);
+    if (copy) {
+      dispatch(addInvoiceToStore(copy));
+      showToast(`Created duplicate draft ${copy.invoiceNumber}.`, "info");
+    }
+    setOpenOptionsId(null);
+  };
 
-    return (
-        <>
-            <PopUpLayout open={openPopUp}>
-                <DeletePopUp changeOpen={setOpenPopUp} id={id} />
-            </PopUpLayout>
+  return (
+    <>
+      <PopUpLayout open={openPopUp}>
+        <DeletePopUp changeOpen={setOpenPopUp} id={selectedId} />
+      </PopUpLayout>
 
+      <div className="scrollable_container rounded-lg border border-slate-200 min-h-[260px]">
+        <table className="invoices_table">
+          <thead>
+            <tr>
+              <th>Invoice #</th>
+              <th>Client</th>
+              <th>Country</th>
+              <th>Phone</th>
+              <th>Issue Date</th>
+              <th>Status</th>
+              <th className="text-right">Amount</th>
+              <th className="text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredInvoices.length === 0 ? (
+              <tr>
+                <td colSpan={8} className="text-center py-12 text-slate-500">
+                  <div className="flex flex-col items-center gap-2">
+                    <i className="fa-regular fa-folder-open text-3xl text-slate-300"></i>
+                    <p className="font-medium">No invoices match your search criteria.</p>
+                    <Link
+                      to="/createInvoice"
+                      className="text-xs font-semibold text-cyan-600 hover:underline"
+                    >
+                      + Create a new invoice
+                    </Link>
+                  </div>
+                </td>
+              </tr>
+            ) : (
+              filteredInvoices.map((invoice) => {
+                const status = getStatus(invoice);
+                const isMenuOpen = openOptionsId === invoice._id;
+                return (
+                  <tr key={invoice._id}>
+                    <td className="font-semibold text-slate-800 whitespace-nowrap">
+                      <Link
+                        to={`/invoices/invoiceDetails/${invoice._id}`}
+                        className="hover:text-cyan-600 transition-colors"
+                      >
+                        {invoice.invoiceNumber}
+                      </Link>
+                    </td>
+                    <td className="font-medium text-slate-800">{invoice.clientName}</td>
+                    <td>{invoice.clientAddress?.country || "—"}</td>
+                    <td className="whitespace-nowrap">{invoice.clientPhone || "—"}</td>
+                    <td className="whitespace-nowrap">
+                      {invoice.date ? invoice.date.split("T")[0] : "—"}
+                    </td>
+                    <td>
+                      <span
+                        className={`inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full border capitalize ${
+                          statusStyles[status] || statusStyles.pending
+                        }`}
+                      >
+                        {status}
+                      </span>
+                    </td>
+                    <td className="text-right font-bold text-slate-800 whitespace-nowrap">
+                      {currency}
+                      {Number(invoice.total_price || 0).toLocaleString(undefined, {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2
+                      })}
+                    </td>
+                    <td className="text-center relative">
+                      <div
+                        className="inline-block relative"
+                        ref={isMenuOpen ? menuRef : null}
+                      >
+                        <button
+                          type="button"
+                          aria-label={`Actions for ${invoice.invoiceNumber}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setOpenOptionsId(isMenuOpen ? null : invoice._id);
+                          }}
+                          className="w-8 h-8 rounded-lg hover:bg-slate-200/70 text-slate-600 flex items-center justify-center cursor-pointer transition-colors"
+                        >
+                          <i className="fa-solid fa-ellipsis-vertical"></i>
+                        </button>
 
-            <table className='invoices_table'>
-                <thead>
-                    <tr>
-                        <th>Invoice</th>
-                        <th>Client</th>
-                        <th>Country</th>
-                        <th>Phone</th>
-                        <th>Date</th>
-                        <th>Amount</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {filteredInvoices.length === 0
-                        ? (<p className="no_results">No invoices found</p>)
-                        : (
-                            filteredInvoices.map((invoice, index) => (
-                                <tr key={invoice._id}>
-                                    <td>{invoice.invoiceNumber}</td>
-                                    <td>{invoice.clientName}</td>
-                                    <td>{invoice.clientAddress.country}</td>
-                                    <td>{invoice.clientPhone}</td>
-                                    <td>{invoice.date.split("T")[0]}</td>
-                                    <td>{invoice.total_price}$</td>
-                                    <td
-                                        onClick={() => openOptionsIndex == index ? setOpenOptionsIndex(null) : setOpenOptionsIndex(index)}
-                                        className='relative cursor-pointer'
-                                    >
-                                        <i className="fa-solid fa-ellipsis"></i>
-
-                                        <ul className={`moreOptions ${openOptionsIndex === index ? 'flex' : ''}`}>
-                                            {/* View invoice  */}
-                                            <Link to={`/invoices/invoiceDetails/${invoice._id}`}>
-                                                <li className='flex gap-2 items-center '>
-                                                    <i className="fa-solid fa-file-invoice-dollar"></i>
-                                                    View Invoice
-                                                </li>
-                                            </Link>
-                                            {/* Downloud PDF  */}
-                                            <li
-                                                onClick={() => {
-                                                    generatePDF(invoice)
-                                                }}
-                                                className='flex gap-2 items-center '
-                                            >
-                                                <i class="fa-solid fa-download"></i>
-                                                Downloud PDF
-                                            </li>
-                                            {/* Delete Invoice  */}
-                                            <li
-                                                onClick={() => {
-                                                    setId(invoice._id)
-                                                    setOpenPopUp(true)
-                                                }}
-                                                className='flex gap-2 items-center '
-                                            >
-                                                <i className="fa-solid fa-trash"></i>
-                                                Delete Invoice
-                                            </li>
-                                        </ul>
-                                    </td>
-                                </tr>
-                            ))
-                        )
-                    }
-                </tbody>
-            </table>
-        </>
-    )
+                        {isMenuOpen && (
+                          <ul className="absolute right-0 top-9 w-48 bg-white rounded-lg shadow-xl border border-slate-200 py-1.5 z-30 text-left text-sm">
+                            <li>
+                              <Link
+                                to={`/invoices/invoiceDetails/${invoice._id}`}
+                                onClick={() => setOpenOptionsId(null)}
+                                className="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 hover:bg-cyan-50 hover:text-cyan-700"
+                              >
+                                <i className="fa-solid fa-pen-to-square w-4"></i>
+                                View / Edit
+                              </Link>
+                            </li>
+                            <li>
+                              <Link
+                                to={`/invoices/preview/${invoice._id}`}
+                                onClick={() => setOpenOptionsId(null)}
+                                className="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 hover:bg-cyan-50 hover:text-cyan-700"
+                              >
+                                <i className="fa-solid fa-eye w-4"></i>
+                                Preview Invoice
+                              </Link>
+                            </li>
+                            <li>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  generatePDF(invoice);
+                                  setOpenOptionsId(null);
+                                }}
+                                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-slate-700 hover:bg-cyan-50 hover:text-cyan-700 cursor-pointer"
+                              >
+                                <i className="fa-solid fa-download w-4"></i>
+                                Download PDF
+                              </button>
+                            </li>
+                            <li>
+                              <button
+                                type="button"
+                                onClick={() => handleTogglePaid(invoice)}
+                                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer"
+                              >
+                                <i className="fa-solid fa-circle-check w-4"></i>
+                                {status === "paid" ? "Mark as Pending" : "Mark as Paid"}
+                              </button>
+                            </li>
+                            <li>
+                              <button
+                                type="button"
+                                onClick={() => handleDuplicate(invoice)}
+                                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-slate-700 hover:bg-slate-100 cursor-pointer"
+                              >
+                                <i className="fa-regular fa-copy w-4"></i>
+                                Duplicate as Draft
+                              </button>
+                            </li>
+                            <li className="border-t border-slate-100 mt-1 pt-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedId(invoice._id);
+                                  setOpenPopUp(true);
+                                  setOpenOptionsId(null);
+                                }}
+                                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-rose-600 hover:bg-rose-50 cursor-pointer"
+                              >
+                                <i className="fa-solid fa-trash w-4"></i>
+                                Delete Invoice
+                              </button>
+                            </li>
+                          </ul>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
 }

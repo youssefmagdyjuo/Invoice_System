@@ -29,10 +29,25 @@ const invoiceSchema = mongoose.Schema({
         type: String,
         required: true
     },
+    status: {
+        type: String,
+        enum: ['pending', 'paid', 'overdue', 'draft'],
+        default: 'pending'
+    },
     draft: {
         type: Boolean,
         required: true,
         default: false
+    },
+    taxRate: {
+        type: Number,
+        default: 0,
+        min: 0,
+        max: 100
+    },
+    notes: {
+        type: String,
+        default: ''
     },
     products: {
         type: [

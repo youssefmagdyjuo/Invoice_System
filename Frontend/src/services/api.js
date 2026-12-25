@@ -20,8 +20,16 @@ export const api = {
     return StorageService.updateInvoice(id, invoiceData);
   },
 
+  duplicateInvoice: async (id) => {
+    return StorageService.duplicateInvoice(id);
+  },
+
   deleteInvoice: async (id) => {
     return StorageService.deleteInvoice(id);
+  },
+
+  getNextInvoiceNumberFormatted: async () => {
+    return StorageService.getNextInvoiceNumberFormatted();
   },
 
   // Clients
@@ -54,7 +62,11 @@ export const api = {
     return StorageService.updateSettings(settingsData);
   },
 
-  // Reset demo
+  // Export & Reset demo
+  exportAllData: async () => {
+    return StorageService.exportAllData();
+  },
+
   resetDemoData: async () => {
     return StorageService.resetDemoData();
   },

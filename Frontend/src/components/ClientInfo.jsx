@@ -11,6 +11,7 @@ import { api } from "../services/api";
 
 export default function ClientInfo() {
   const dispatch = useDispatch();
+  const clientId = useSelector((state) => state.invoice.clientId);
   const clientName = useSelector((state) => state.invoice.clientName);
   const clientPhone = useSelector((state) => state.invoice.clientPhone);
   const clientAddress = useSelector((state) => state.invoice.clientAddress);
@@ -35,22 +36,20 @@ export default function ClientInfo() {
   };
 
   return (
-    <div className="clintInfo">
-      <div className="flex justify-between items-center mb-1">
-        <h3 className="font-semibold text-gray-700 text-sm flex items-center gap-2">
+    <div className="space-y-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <h3 className="font-semibold text-slate-700 text-sm flex items-center gap-2">
           <i className="fa-solid fa-user-tag text-cyan-600"></i> Client Details
         </h3>
         {availableClients.length > 0 && (
-          <div className="flex items-center gap-2 text-xs text-gray-500">
-            <span>Quick fill from existing client:</span>
+          <div className="flex items-center gap-2 text-xs text-slate-500">
+            <span className="shrink-0">Quick fill client:</span>
             <select
-              className="border border-gray-300 rounded px-2 py-1 text-xs text-gray-700 bg-white focus:outline-none focus:border-cyan-500 cursor-pointer"
+              className="!w-auto border border-slate-300 rounded-md px-2.5 py-1 text-xs text-slate-700 bg-white cursor-pointer"
               onChange={handleSelectClient}
-              defaultValue=""
+              value={clientId || ""}
             >
-              <option value="" disabled>
-                -- Choose client --
-              </option>
+              <option value="">-- Choose client --</option>
               {availableClients.map((client) => (
                 <option key={client._id} value={client._id}>
                   {client.name} ({client.city}, {client.country})
@@ -61,65 +60,86 @@ export default function ClientInfo() {
         )}
       </div>
 
-      <div className="flex gap-4">
-        <Input
-          type="text"
-          placeholder="Client Name *"
-          value={clientName || ""}
-          fun={(e) => {
-            dispatch(updateClientName(e.target.value));
-          }}
-        />
-        <Input
-          type="text"
-          placeholder="Client Phone *"
-          value={clientPhone || ""}
-          fun={(e) => {
-            dispatch(updateClientPhone(e.target.value));
-          }}
-        />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <label className="block text-xs font-medium text-slate-600 mb-1">
+            Client Name <span className="text-rose-500">*</span>
+          </label>
+          <Input
+            type="text"
+            placeholder="e.g. Acrobat Digital Agency"
+            value={clientName || ""}
+            fun={(e) => dispatch(updateClientName(e.target.value))}
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-slate-600 mb-1">
+            Client Phone
+          </label>
+          <Input
+            type="text"
+            placeholder="e.g. +20 100 554 9912"
+            value={clientPhone || ""}
+            fun={(e) => dispatch(updateClientPhone(e.target.value))}
+          />
+        </div>
       </div>
 
-      <div className="flex justify-between gap-4">
-        <Input
-          type="text"
-          placeholder="Country *"
-          value={clientAddress?.country || ""}
-          fun={(e) => {
-            dispatch(
-              updateClientAddress({
-                field: "country",
-                value: e.target.value
-              })
-            );
-          }}
-        />
-        <Input
-          type="text"
-          placeholder="City *"
-          value={clientAddress?.city || ""}
-          fun={(e) => {
-            dispatch(
-              updateClientAddress({
-                field: "city",
-                value: e.target.value
-              })
-            );
-          }}
-        />
-        <Input
-          type="text"
-          placeholder="Street Address *"
-          value={clientAddress?.street || ""}
-          fun={(e) => {
-            dispatch(
-              updateClientAddress({
-                field: "street",
-                value: e.target.value
-              })
-            );
-          }}
-        />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div>
+          <label className="block text-xs font-medium text-slate-600 mb-1">
+            Country <span className="text-rose-500">*</span>
+          </label>
+          <Input
+            type="text"
+            placeholder="e.g. Egypt"
+            value={clientAddress?.country || ""}
+            fun={(e) =>
+              dispatch(
+                updateClientAddress({
+                  field: "country",
+                  value: e.target.value
+                })
+              )
+            }
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-slate-600 mb-1">
+            City <span className="text-rose-500">*</span>
+          </label>
+          <Input
+            type="text"
+            placeholder="e.g. Cairo"
+            value={clientAddress?.city || ""}
+            fun={(e) =>
+              dispatch(
+                updateClientAddress({
+                  field: "city",
+                  value: e.target.value
+                })
+              )
+            }
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-slate-600 mb-1">
+            Street Address
+          </label>
+          <Input
+            type="text"
+            placeholder="e.g. 22 Nasr Road"
+            value={clientAddress?.street || ""}
+            fun={(e) =>
+              dispatch(
+                updateClientAddress({
+                  field: "street",
+                  value: e.target.value
+                })
+              )
+            }
+          />
+        </div>
       </div>
     </div>
   );

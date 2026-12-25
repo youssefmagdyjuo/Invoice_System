@@ -10,6 +10,8 @@ export const initialSettings = {
   taxNumber: "EG-TAX-98241084",
   currency: "$",
   defaultDueDays: 14,
+  taxRate: 0,
+  invoicePrefix: "INV-2025",
   notes: "Payment is requested within the due date. Thank you for partnering with Viteruca Solutions!"
 };
 

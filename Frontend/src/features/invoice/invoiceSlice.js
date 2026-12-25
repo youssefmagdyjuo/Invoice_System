@@ -1,4 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
+import { StorageService } from "../../services/storage";
 
 const addDays = (date, days) => {
   const result = new Date(date);
@@ -6,56 +7,112 @@ const addDays = (date, days) => {
   return result.toISOString();
 };
 
-const initialState = {
-  invoiceNumber: "",
-  clientId: "",
-  date: new Date().toISOString(),
-  dueDate: addDays(new Date().toISOString(), 14),
-  clientName: "",
-  clientAddress: {
-    country: "",
-    street: "",
-    city: ""
-  },
-  clientPhone: "",
-  status: "pending",
-  draft: false,
-  products: [
-    {
-      product_name: "",
-      product_price: 0,
-      product_total_price: 0,
-      count: 1,
-      descount: 0
-    }
-  ],
-  total_price: 0
+const createFreshInitialState = () => {
+  const settings = typeof window !== "undefined" ? StorageService.getSettings() : { defaultDueDays: 14, taxRate: 0 };
+  const now = new Date().toISOString();
+  const dueDays = Number(settings.defaultDueDays) || 14;
+  return {
+    invoiceNumber: "",
+    clientId: "",
+    date: now,
+    dueDate: addDays(now, dueDays),
+    clientName: "",
+    clientAddress: {
+      country: "",
+      street: "",
+      city: ""
+    },
+    clientPhone: "",
+    status: "pending",
+    draft: false,
+    taxRate: Number(settings.taxRate) || 0,
+    notes: "",
+    products: [
+      {
+        product_name: "",
+        product_price: 0,
+        product_total_price: 0,
+        count: 1,
+        descount: 0
+      }
+    ],
+    subtotal: 0,
+    taxAmount: 0,
+    total_price: 0
+  };
+};
+
+const recomputeTotals = (state) => {
+  const subtotal = state.products.reduce(
+    (sum, item) => sum + (Number(item.product_total_price) || 0),
+    0
+  );
+  const roundedSubtotal = Math.round(subtotal * 100) / 100;
+  const taxRate = Math.max(0, Math.min(100, Number(state.taxRate) || 0));
+  const taxAmount = Math.round(roundedSubtotal * (taxRate / 100) * 100) / 100;
+  state.subtotal = roundedSubtotal;
+  state.taxAmount = taxAmount;
+  state.total_price = Math.round((roundedSubtotal + taxAmount) * 100) / 100;
 };
 
 export const invoiceSlice = createSlice({
   name: "invoice",
-  initialState,
+  initialState: createFreshInitialState(),
   reducers: {
     setFullInvoice: (state, action) => {
       const invoice = action.payload;
       if (!invoice) return state;
+      const products = invoice.products?.length
+        ? invoice.products.map((p) => {
+            const count = Number(p.count) || 1;
+            const price = Number(p.product_price) || 0;
+            const discount = Number(p.descount ?? p.discount ?? 0);
+            const gross = price * count;
+            const lineTotal =
+              p.product_total_price !== undefined
+                ? Number(p.product_total_price)
+                : Math.max(0, Math.round((discount > 0 ? gross - gross * (discount / 100) : gross) * 100) / 100);
+            return {
+              ...p,
+              count,
+              product_price: price,
+              descount: discount,
+              product_total_price: lineTotal
+            };
+          })
+        : createFreshInitialState().products;
+
+      const subtotal = Math.round(
+        products.reduce((sum, item) => sum + (Number(item.product_total_price) || 0), 0) * 100
+      ) / 100;
+      const taxRate = Number(invoice.taxRate) || 0;
+      const taxAmount = Math.round(subtotal * (taxRate / 100) * 100) / 100;
+      const totalPrice = Math.round((subtotal + taxAmount) * 100) / 100;
+
       return {
-        ...state,
+        ...createFreshInitialState(),
         ...invoice,
         clientAddress: {
-          ...state.clientAddress,
+          country: "",
+          city: "",
+          street: "",
           ...(invoice.clientAddress || {})
         },
-        products: invoice.products ? invoice.products.map(p => ({
-          ...p,
-          descount: p.descount ?? p.discount ?? 0
-        })) : state.products,
-        status: invoice.status || (invoice.draft ? "draft" : "pending")
+        products,
+        taxRate,
+        subtotal,
+        taxAmount,
+        total_price: invoice.total_price !== undefined && taxRate === 0 ? Number(invoice.total_price) : totalPrice,
+        status: invoice.status || (invoice.draft ? "draft" : "pending"),
+        draft: Boolean(invoice.draft || invoice.status === "draft")
       };
     },
     updateInvoiceField: (state, action) => {
       const { field, value } = action.payload;
       state[field] = value;
+      if (field === "taxRate") {
+        recomputeTotals(state);
+      }
     },
     updateClientName: (state, action) => {
       state.clientName = action.payload;
@@ -102,20 +159,18 @@ export const invoiceSlice = createSlice({
 
       item.product_total_price = discount > 0 ? gross - gross * (discount / 100) : gross;
       item.product_total_price = Math.max(0, Math.round(item.product_total_price * 100) / 100);
+      recomputeTotals(state);
     },
     removeProduct: (state, action) => {
       if (state.products.length > 1) {
         state.products.splice(action.payload, 1);
+        recomputeTotals(state);
       }
     },
     calculateTotal: (state) => {
-      state.total_price = state.products.reduce(
-        (sum, item) => sum + (Number(item.product_total_price) || 0),
-        0
-      );
-      state.total_price = Math.round(state.total_price * 100) / 100;
+      recomputeTotals(state);
     },
-    resetInvoice: () => initialState,
+    resetInvoice: () => createFreshInitialState(),
     draftToggle: (state) => {
       state.draft = !state.draft;
       state.status = state.draft ? "draft" : "pending";

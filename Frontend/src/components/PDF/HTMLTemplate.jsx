@@ -8,7 +8,9 @@ export default function HTMLTemplate({ invoice }) {
   const currency = settings.currency || "$";
 
   const invoiceNum = invoice.invoiceNumber || "INV-DRAFT";
-  const invoiceDate = invoice.date ? invoice.date.split("T")[0] : new Date().toISOString().split("T")[0];
+  const invoiceDate = invoice.date
+    ? invoice.date.split("T")[0]
+    : new Date().toISOString().split("T")[0];
   const dueDate = invoice.dueDate ? invoice.dueDate.split("T")[0] : "Upon Receipt";
   const clientName = invoice.clientName || "Valued Client";
   const clientStreet = invoice.clientAddress?.street || "";
@@ -16,7 +18,17 @@ export default function HTMLTemplate({ invoice }) {
   const clientCountry = invoice.clientAddress?.country || "";
   const clientPhone = invoice.clientPhone || "";
   const products = invoice.products || [];
-  const totalPrice = invoice.total_price || 0;
+
+  const subtotal = products.reduce(
+    (sum, item) => sum + Number(item.product_total_price || 0),
+    0
+  );
+  const taxRate = Number(invoice.taxRate) || 0;
+  const taxAmount = Math.round(subtotal * (taxRate / 100) * 100) / 100;
+  const totalPrice =
+    invoice.total_price !== undefined ? Number(invoice.total_price) : subtotal + taxAmount;
+  const status = invoice.status || (invoice.draft ? "draft" : "pending");
+  const displayNotes = invoice.notes?.trim() || settings.notes || "Thank you for your business!";
 
   return (
     <div className="invoice-print-container">
@@ -39,6 +51,7 @@ export default function HTMLTemplate({ invoice }) {
             border: none !important;
             margin: 0 !important;
             width: 100% !important;
+            max-width: 100% !important;
             padding: 0 !important;
           }
           .no-print {
@@ -47,12 +60,13 @@ export default function HTMLTemplate({ invoice }) {
         }
 
         .invoice-print-container {
-          max-width: 800px;
-          margin: 20px auto;
+          max-width: 820px;
+          margin: 0 auto;
           background: #ffffff;
           padding: 40px;
-          border-radius: 8px;
-          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+          border-radius: 10px;
+          box-shadow: 0 4px 24px rgba(15, 23, 42, 0.08);
+          border: 1px solid #e2e8f0;
           font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
           color: #2d3748;
           line-height: 1.5;
@@ -62,23 +76,24 @@ export default function HTMLTemplate({ invoice }) {
           display: flex;
           justify-content: space-between;
           align-items: flex-start;
-          border-bottom: 2px solid #e2e8f0;
-          padding-bottom: 25px;
-          margin-bottom: 30px;
+          gap: 20px;
+          border-bottom: 2px solid #0891b2;
+          padding-bottom: 24px;
+          margin-bottom: 28px;
         }
 
         .inv-brand-title {
           font-size: 24px;
           font-weight: 800;
           color: #0891b2;
-          letter-spacing: -0.5px;
+          letter-spacing: -0.4px;
           margin: 0 0 6px 0;
         }
 
         .inv-brand-sub {
           font-size: 13px;
           color: #64748b;
-          margin: 0;
+          margin: 2px 0;
         }
 
         .inv-meta-right {
@@ -88,7 +103,7 @@ export default function HTMLTemplate({ invoice }) {
         .inv-badge-title {
           font-size: 28px;
           font-weight: 800;
-          color: #1e293b;
+          color: #0f172a;
           margin: 0 0 8px 0;
           text-transform: uppercase;
           letter-spacing: 1px;
@@ -103,8 +118,8 @@ export default function HTMLTemplate({ invoice }) {
         .inv-parties {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: 30px;
-          margin-bottom: 35px;
+          gap: 24px;
+          margin-bottom: 30px;
         }
 
         .inv-party-card {
@@ -139,7 +154,7 @@ export default function HTMLTemplate({ invoice }) {
         .inv-table {
           width: 100%;
           border-collapse: collapse;
-          margin-bottom: 25px;
+          margin-bottom: 24px;
         }
 
         .inv-table th {
@@ -151,11 +166,6 @@ export default function HTMLTemplate({ invoice }) {
           letter-spacing: 0.5px;
           padding: 12px 14px;
           text-align: left;
-        }
-
-        .inv-table th:last-child,
-        .inv-table td:last-child {
-          text-align: right;
         }
 
         .inv-table td {
@@ -172,12 +182,12 @@ export default function HTMLTemplate({ invoice }) {
         .inv-summary-wrap {
           display: flex;
           justify-content: flex-end;
-          margin-top: 15px;
-          margin-bottom: 35px;
+          margin-top: 12px;
+          margin-bottom: 32px;
         }
 
         .inv-summary-table {
-          width: 280px;
+          width: 290px;
           border-collapse: collapse;
         }
 
@@ -191,7 +201,6 @@ export default function HTMLTemplate({ invoice }) {
           color: #ffffff;
           font-weight: 700;
           font-size: 16px !important;
-          border-radius: 4px;
         }
 
         .inv-total-row td {
@@ -201,33 +210,38 @@ export default function HTMLTemplate({ invoice }) {
 
         .inv-footer {
           border-top: 1px dashed #cbd5e1;
-          padding-top: 20px;
+          padding-top: 18px;
           text-align: center;
           font-size: 12px;
           color: #64748b;
         }
-      `}</style>
 
-      {/* Action bar when viewed on screen */}
-      <div className="no-print flex justify-between items-center bg-gray-50 border border-gray-200 rounded p-3 mb-6">
-        <div>
-          <span className="font-semibold text-gray-700 text-sm">Invoice Preview Mode</span>
-          <span className="text-xs text-gray-500 block">Print to physical printer or save directly as PDF</span>
-        </div>
-        <button
-          onClick={() => window.print()}
-          className="bg-cyan-600 hover:bg-cyan-700 text-white font-medium text-sm px-4 py-2 rounded flex items-center gap-2 cursor-pointer shadow-sm"
-        >
-          <i className="fa-solid fa-print"></i> Print / Save as PDF
-        </button>
-      </div>
+        @media (max-width: 640px) {
+          .invoice-print-container {
+            padding: 20px;
+          }
+          .inv-header {
+            flex-direction: column;
+          }
+          .inv-meta-right {
+            text-align: left;
+          }
+          .inv-parties {
+            grid-template-columns: 1fr;
+          }
+        }
+      `}</style>
 
       <div className="inv-header">
         <div>
-          <h1 className="inv-brand-title">{settings.companyName || "Viteruca Solutions Ltd."}</h1>
-          <p className="inv-brand-sub">{settings.tagline || "Professional Invoicing & Tech Services"}</p>
+          <h1 className="inv-brand-title">
+            {settings.companyName || "Viteruca Solutions Ltd."}
+          </h1>
           <p className="inv-brand-sub">
-            {settings.street}, {settings.city}, {settings.country}
+            {settings.tagline || "Professional Invoicing & Tech Services"}
+          </p>
+          <p className="inv-brand-sub">
+            {[settings.street, settings.city, settings.country].filter(Boolean).join(", ")}
           </p>
           <p className="inv-brand-sub">
             Email: {settings.email} | Tel: {settings.phone}
@@ -252,14 +266,16 @@ export default function HTMLTemplate({ invoice }) {
                 textTransform: "uppercase",
                 fontWeight: 700,
                 color:
-                  invoice.status === "paid"
+                  status === "paid"
                     ? "#059669"
-                    : invoice.status === "overdue"
+                    : status === "overdue"
                     ? "#dc2626"
+                    : status === "draft"
+                    ? "#64748b"
                     : "#d97706"
               }}
             >
-              {invoice.status || (invoice.draft ? "draft" : "pending")}
+              {status}
             </span>
           </p>
         </div>
@@ -284,7 +300,7 @@ export default function HTMLTemplate({ invoice }) {
             <strong>Tax / VAT ID:</strong> {settings.taxNumber || "N/A"}
           </div>
           <div className="inv-party-desc">
-            <strong>Terms:</strong> Payment due within 14 days
+            <strong>Terms:</strong> Payment due within {settings.defaultDueDays || 14} days
           </div>
           <div className="inv-party-desc">
             <strong>Accepted Methods:</strong> Bank Wire, Stripe, Credit Card
@@ -292,38 +308,40 @@ export default function HTMLTemplate({ invoice }) {
         </div>
       </div>
 
-      <table className="inv-table">
-        <thead>
-          <tr>
-            <th style={{ width: "45%" }}>Description</th>
-            <th style={{ textAlign: "center" }}>Qty</th>
-            <th style={{ textAlign: "right" }}>Unit Price</th>
-            <th style={{ textAlign: "center" }}>Discount</th>
-            <th style={{ textAlign: "right" }}>Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          {products.map((item, index) => (
-            <tr key={index}>
-              <td>
-                <strong>{item.product_name || "Item / Service"}</strong>
-              </td>
-              <td style={{ textAlign: "center" }}>{item.count}</td>
-              <td style={{ textAlign: "right" }}>
-                {currency}
-                {Number(item.product_price || 0).toFixed(2)}
-              </td>
-              <td style={{ textAlign: "center" }}>
-                {item.descount || item.discount ? `${item.descount || item.discount}%` : "—"}
-              </td>
-              <td style={{ textAlign: "right", fontWeight: 600 }}>
-                {currency}
-                {Number(item.product_total_price || 0).toFixed(2)}
-              </td>
+      <div style={{ overflowX: "auto" }}>
+        <table className="inv-table">
+          <thead>
+            <tr>
+              <th style={{ width: "45%" }}>Description</th>
+              <th style={{ textAlign: "center" }}>Qty</th>
+              <th style={{ textAlign: "right" }}>Unit Price</th>
+              <th style={{ textAlign: "center" }}>Discount</th>
+              <th style={{ textAlign: "right" }}>Total</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {products.map((item, index) => (
+              <tr key={index}>
+                <td>
+                  <strong>{item.product_name || "Item / Service"}</strong>
+                </td>
+                <td style={{ textAlign: "center" }}>{item.count}</td>
+                <td style={{ textAlign: "right" }}>
+                  {currency}
+                  {Number(item.product_price || 0).toFixed(2)}
+                </td>
+                <td style={{ textAlign: "center" }}>
+                  {item.descount || item.discount ? `${item.descount || item.discount}%` : "—"}
+                </td>
+                <td style={{ textAlign: "right", fontWeight: 600 }}>
+                  {currency}
+                  {Number(item.product_total_price || 0).toFixed(2)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       <div className="inv-summary-wrap">
         <table className="inv-summary-table">
@@ -332,18 +350,21 @@ export default function HTMLTemplate({ invoice }) {
               <td style={{ color: "#64748b" }}>Subtotal:</td>
               <td style={{ textAlign: "right", fontWeight: 600 }}>
                 {currency}
-                {Number(totalPrice).toFixed(2)}
+                {subtotal.toFixed(2)}
               </td>
             </tr>
             <tr>
-              <td style={{ color: "#64748b" }}>Tax / VAT (0%):</td>
-              <td style={{ textAlign: "right", fontWeight: 600 }}>{currency}0.00</td>
+              <td style={{ color: "#64748b" }}>Tax / VAT ({taxRate}%):</td>
+              <td style={{ textAlign: "right", fontWeight: 600 }}>
+                {currency}
+                {taxAmount.toFixed(2)}
+              </td>
             </tr>
             <tr className="inv-total-row">
               <td>Total Due:</td>
               <td style={{ textAlign: "right" }}>
                 {currency}
-                {Number(totalPrice).toFixed(2)}
+                {totalPrice.toFixed(2)}
               </td>
             </tr>
           </tbody>
@@ -352,10 +373,11 @@ export default function HTMLTemplate({ invoice }) {
 
       <div className="inv-footer">
         <p style={{ margin: "0 0 6px 0", fontWeight: 600, color: "#334155" }}>
-          {settings.notes || "Thank you for your business!"}
+          {displayNotes}
         </p>
         <p style={{ margin: 0 }}>
-          Generated by {settings.companyName || "Viteruca Solutions"} Invoice System &bull; All rights reserved.
+          Generated by {settings.companyName || "Viteruca Solutions"} Invoice System &bull; All
+          rights reserved.
         </p>
       </div>
     </div>

@@ -7,8 +7,8 @@ const getInvoices = async (req, res) => {
     try {
         const invoices = await invoice.find({})
         res.status(200).json({
-            succsess: true,
-            message: 'feth data successfully',
+            success: true,
+            message: 'fetched data successfully',
             data: invoices
         })
     } catch (error) {

@@ -41,16 +41,14 @@ export const StorageService = {
 
   createInvoice: (invoiceData) => {
     const invoices = StorageService.getInvoices();
-    const nextNum = StorageService.getNextInvoiceNumber();
-    
-    // Ensure invoice number
-    const invNumber = invoiceData.invoiceNumber || `INV-2025-${String(nextNum).padStart(3, "0")}`;
-    
+    const invNumber = invoiceData.invoiceNumber || StorageService.getNextInvoiceNumberFormatted();
+
     const newInvoice = {
       ...invoiceData,
-      _id: "inv-" + Date.now(),
+      _id: "inv-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
       invoiceNumber: invNumber,
       status: invoiceData.draft ? "draft" : (invoiceData.status || "pending"),
+      draft: Boolean(invoiceData.draft || invoiceData.status === "draft"),
       createdAt: invoiceData.date || new Date().toISOString()
     };
 
@@ -66,16 +64,38 @@ export const StorageService = {
     if (index === -1) return null;
 
     const existing = invoices[index];
+    const nextStatus = updatedData.draft
+      ? "draft"
+      : (updatedData.status || existing.status || "pending");
     const updated = {
       ...existing,
       ...updatedData,
       _id: existing._id,
-      status: updatedData.draft ? "draft" : (updatedData.status || existing.status || "pending")
+      status: nextStatus,
+      draft: nextStatus === "draft"
     };
 
     invoices[index] = updated;
     localStorage.setItem(INVOICES_KEY, JSON.stringify(invoices));
     return updated;
+  },
+
+  duplicateInvoice: (id) => {
+    const original = StorageService.getInvoiceById(id);
+    if (!original) return null;
+    const settings = StorageService.getSettings();
+    const now = new Date();
+    const due = new Date(now);
+    due.setDate(due.getDate() + (Number(settings.defaultDueDays) || 14));
+
+    const { _id: _unusedId, invoiceNumber: _unusedNum, createdAt: _unusedCreated, ...rest } = original;
+    return StorageService.createInvoice({
+      ...rest,
+      date: now.toISOString(),
+      dueDate: due.toISOString(),
+      status: "draft",
+      draft: true
+    });
   },
 
   deleteInvoice: (id) => {
@@ -106,7 +126,7 @@ export const StorageService = {
     const clients = StorageService.getClients();
     const newClient = {
       ...clientData,
-      _id: "client-" + Date.now(),
+      _id: "client-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
       status: clientData.status || "active",
       createdAt: new Date().toISOString()
     };
@@ -141,7 +161,7 @@ export const StorageService = {
     StorageService.init();
     try {
       const data = localStorage.getItem(SETTINGS_KEY);
-      return data ? JSON.parse(data) : initialSettings;
+      return data ? { ...initialSettings, ...JSON.parse(data) } : initialSettings;
     } catch (e) {
       console.error("Failed to load settings from localStorage", e);
       return initialSettings;
@@ -157,13 +177,39 @@ export const StorageService = {
 
   // --- Counter ---
   getNextInvoiceNumber: () => {
-    const count = localStorage.getItem(COUNTER_KEY) || "9";
-    return parseInt(count, 10);
+    StorageService.init();
+    const count = parseInt(localStorage.getItem(COUNTER_KEY) || "9", 10);
+    return Number.isNaN(count) ? 9 : count;
+  },
+
+  getNextInvoiceNumberFormatted: () => {
+    const settings = StorageService.getSettings();
+    const prefix = (settings.invoicePrefix || "INV-2025").trim();
+    const invoices = StorageService.getInvoices();
+    let num = StorageService.getNextInvoiceNumber();
+    const existingNums = new Set(invoices.map((i) => i.invoiceNumber));
+    let candidate = `${prefix}-${String(num).padStart(3, "0")}`;
+    while (existingNums.has(candidate)) {
+      num += 1;
+      candidate = `${prefix}-${String(num).padStart(3, "0")}`;
+    }
+    localStorage.setItem(COUNTER_KEY, String(num));
+    return candidate;
   },
 
   incrementCounter: () => {
     const current = StorageService.getNextInvoiceNumber();
     localStorage.setItem(COUNTER_KEY, String(current + 1));
+  },
+
+  // --- Export ---
+  exportAllData: () => {
+    return {
+      exportedAt: new Date().toISOString(),
+      settings: StorageService.getSettings(),
+      clients: StorageService.getClients(),
+      invoices: StorageService.getInvoices()
+    };
   },
 
   // --- Reset All to Demo Data ---
