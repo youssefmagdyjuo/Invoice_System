@@ -31,38 +31,30 @@ export default function NavBar() {
     return location.pathname === link.to || location.pathname.startsWith(`${link.to}/`);
   };
 
-  const activeLink = links.find((l) => isActive(l)) || links[0];
-
   return (
     <div className="navBar_container no-print">
-      {/* Mobile & Tablet top bar */}
+      {/* Mobile & Tablet top bar: Burger icon on left, large logo on right */}
       <header className="mobile_topbar">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <button
-            type="button"
-            onClick={() => setIsOpen(true)}
-            aria-label="Open navigation menu"
-            className="w-10 h-10 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer shrink-0"
-          >
-            <i className="fa-solid fa-bars text-lg"></i>
-          </button>
-          <Link to="/" className="flex items-center gap-2 min-w-0">
-            <img src={logoSrc} alt="Viteruca Logo" className="h-7 w-auto shrink-0" />
-            <span className="text-xs font-semibold text-cyan-200 border-l border-white/20 pl-2 truncate hidden sm:inline">
-              {activeLink.label}
-            </span>
-          </Link>
-        </div>
+        <button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          aria-label="Open navigation menu"
+          className="w-10 h-10 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer shrink-0"
+        >
+          <i className="fa-solid fa-bars text-lg"></i>
+        </button>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <Link
-            to="/createInvoice"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-white text-xs font-semibold shadow-sm transition-colors"
-          >
-            <i className="fa-solid fa-plus"></i>
-            <span>New</span>
-          </Link>
-        </div>
+        <Link
+          to="/"
+          aria-label="Home"
+          className="h-11 w-32 sm:w-36 overflow-hidden flex items-center justify-end shrink-0"
+        >
+          <img
+            src={logoSrc}
+            alt="Viteruca Logo"
+            className="w-32 h-32 sm:w-36 sm:h-36 object-contain shrink-0"
+          />
+        </Link>
       </header>
 
       {/* Mobile & Tablet drawer backdrop */}
@@ -79,8 +71,14 @@ export default function NavBar() {
               onClick={() => setIsOpen(false)}
               className="flex flex-col items-start lg:items-center"
             >
-              <img src={logoSrc} alt="Viteruca Invoice System" className="w-32 lg:w-36 h-auto" />
-              <span className="mt-1.5 text-[11px] uppercase tracking-widest text-cyan-300 font-semibold">
+              <div className="h-14 w-36 overflow-hidden flex items-center justify-center">
+                <img
+                  src={logoSrc}
+                  alt="Viteruca Invoice System"
+                  className="w-36 h-36 object-contain shrink-0"
+                />
+              </div>
+              <span className="mt-1 text-[11px] uppercase tracking-widest text-cyan-300 font-semibold">
                 Invoice Management
               </span>
             </Link>
