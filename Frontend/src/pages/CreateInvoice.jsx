@@ -98,7 +98,7 @@ export default function CreateInvoice() {
       previewNumber={nextNumber}
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-3 items-center">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5 sm:gap-3 items-center w-full sm:w-auto">
           <Button
             type="button"
             icon={<i className="fa-solid fa-floppy-disk"></i>}
@@ -106,20 +106,21 @@ export default function CreateInvoice() {
             style="btn_primary"
             disabled={!isFormValid || isSubmitting}
             fun={handleFormSubmission}
+            className="w-full sm:w-auto"
           />
           <button
             type="button"
             onClick={() => navigate("/invoices")}
-            className="px-5 h-[2.75rem] rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 font-semibold text-sm transition-colors cursor-pointer"
+            className="w-full sm:w-auto px-5 h-[2.65rem] sm:h-[2.75rem] rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 font-semibold text-sm transition-colors cursor-pointer"
           >
             Cancel
           </button>
         </div>
 
         {!isFormValid && (
-          <p className="text-xs text-amber-600 flex items-center gap-1.5">
-            <i className="fa-solid fa-circle-info"></i>
-            Fill client name, country, city, and at least one item with price &gt; 0.
+          <p className="text-xs text-amber-600 flex items-start sm:items-center gap-1.5">
+            <i className="fa-solid fa-circle-info mt-0.5 sm:mt-0 shrink-0"></i>
+            <span>Fill client name, country, city, and at least one item with price &gt; 0.</span>
           </p>
         )}
       </div>

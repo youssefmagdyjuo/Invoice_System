@@ -85,10 +85,7 @@ export default function InvoicesTable({
     });
     if (updated) {
       dispatch(updateInvoiceInStore(updated));
-      showToast(
-        `${invoice.invoiceNumber} marked as ${nextStatus}.`,
-        "success"
-      );
+      showToast(`${invoice.invoiceNumber} marked as ${nextStatus}.`, "success");
     }
     setOpenOptionsId(null);
   };
@@ -102,20 +99,141 @@ export default function InvoicesTable({
     setOpenOptionsId(null);
   };
 
+  const formatAmount = (amount) =>
+    `${currency}${Number(amount || 0).toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    })}`;
+
   return (
     <>
       <PopUpLayout open={openPopUp}>
         <DeletePopUp changeOpen={setOpenPopUp} id={selectedId} />
       </PopUpLayout>
 
-      <div className="scrollable_container rounded-lg border border-slate-200 min-h-[260px]">
+      {/* Mobile Card View (< 768px) */}
+      <div className="md:hidden space-y-3">
+        {filteredInvoices.length === 0 ? (
+          <div className="rounded-xl border border-slate-200 p-8 text-center text-slate-500 space-y-2">
+            <i className="fa-regular fa-folder-open text-3xl text-slate-300"></i>
+            <p className="text-sm font-medium">No invoices match your search criteria.</p>
+            <Link to="/createInvoice" className="text-xs font-semibold text-cyan-600 underline">
+              + Create a new invoice
+            </Link>
+          </div>
+        ) : (
+          filteredInvoices.map((invoice) => {
+            const status = getStatus(invoice);
+            return (
+              <article
+                key={invoice._id}
+                className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs space-y-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <Link
+                      to={`/invoices/invoiceDetails/${invoice._id}`}
+                      className="font-bold text-sm text-slate-800 hover:text-cyan-600 block truncate"
+                    >
+                      {invoice.invoiceNumber}
+                    </Link>
+                    <p className="text-sm font-semibold text-slate-700 truncate">
+                      {invoice.clientName}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span
+                      className={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full border capitalize ${
+                        statusStyles[status] || statusStyles.pending
+                      }`}
+                    >
+                      {status}
+                    </span>
+                    <p className="text-base font-extrabold text-slate-800 mt-1">
+                      {formatAmount(invoice.total_price)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-slate-500 bg-slate-50 rounded-lg p-2.5">
+                  <div className="truncate">
+                    <i className="fa-solid fa-location-dot text-cyan-600 mr-1.5"></i>
+                    {invoice.clientAddress?.country || "—"}
+                  </div>
+                  <div className="truncate">
+                    <i className="fa-regular fa-calendar text-cyan-600 mr-1.5"></i>
+                    {invoice.date ? invoice.date.split("T")[0] : "—"}
+                  </div>
+                  {invoice.clientPhone && (
+                    <div className="col-span-2 truncate">
+                      <i className="fa-solid fa-phone text-cyan-600 mr-1.5"></i>
+                      {invoice.clientPhone}
+                    </div>
+                  )}
+                </div>
+
+                {/* Touch-friendly mobile actions */}
+                <div className="grid grid-cols-3 gap-1.5 pt-1">
+                  <Link
+                    to={`/invoices/invoiceDetails/${invoice._id}`}
+                    className="py-2 rounded-lg bg-slate-100 hover:bg-cyan-50 text-slate-700 text-xs font-semibold text-center"
+                  >
+                    <i className="fa-solid fa-pen-to-square mr-1"></i>Edit
+                  </Link>
+                  <Link
+                    to={`/invoices/preview/${invoice._id}`}
+                    className="py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold text-center"
+                  >
+                    <i className="fa-solid fa-eye mr-1"></i>Preview
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => generatePDF(invoice)}
+                    className="py-2 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-700 text-xs font-semibold cursor-pointer"
+                  >
+                    <i className="fa-solid fa-download mr-1"></i>PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleTogglePaid(invoice)}
+                    className="py-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold cursor-pointer"
+                  >
+                    <i className="fa-solid fa-circle-check mr-1"></i>
+                    {status === "paid" ? "Pending" : "Paid"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDuplicate(invoice)}
+                    className="py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+                  >
+                    <i className="fa-regular fa-copy mr-1"></i>Copy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedId(invoice._id);
+                      setOpenPopUp(true);
+                    }}
+                    className="py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold cursor-pointer"
+                  >
+                    <i className="fa-solid fa-trash mr-1"></i>Delete
+                  </button>
+                </div>
+              </article>
+            );
+          })
+        )}
+      </div>
+
+      {/* Tablet & Desktop Table (>= 768px) */}
+      <div className="hidden md:block rounded-lg border border-slate-200 min-h-[260px]">
         <table className="invoices_table">
           <thead>
             <tr>
               <th>Invoice #</th>
               <th>Client</th>
-              <th>Country</th>
-              <th>Phone</th>
+              <th className="hidden lg:table-cell">Country</th>
+              <th className="hidden xl:table-cell">Phone</th>
               <th>Issue Date</th>
               <th>Status</th>
               <th className="text-right">Amount</th>
@@ -139,9 +257,11 @@ export default function InvoicesTable({
                 </td>
               </tr>
             ) : (
-              filteredInvoices.map((invoice) => {
+              filteredInvoices.map((invoice, rowIndex) => {
                 const status = getStatus(invoice);
                 const isMenuOpen = openOptionsId === invoice._id;
+                const openUpward =
+                  filteredInvoices.length > 3 && rowIndex >= filteredInvoices.length - 2;
                 return (
                   <tr key={invoice._id}>
                     <td className="font-semibold text-slate-800 whitespace-nowrap">
@@ -152,9 +272,18 @@ export default function InvoicesTable({
                         {invoice.invoiceNumber}
                       </Link>
                     </td>
-                    <td className="font-medium text-slate-800">{invoice.clientName}</td>
-                    <td>{invoice.clientAddress?.country || "—"}</td>
-                    <td className="whitespace-nowrap">{invoice.clientPhone || "—"}</td>
+                    <td>
+                      <div className="font-medium text-slate-800">{invoice.clientName}</div>
+                      <div className="text-xs text-slate-500 lg:hidden">
+                        {invoice.clientAddress?.country || "—"}
+                      </div>
+                    </td>
+                    <td className="hidden lg:table-cell">
+                      {invoice.clientAddress?.country || "—"}
+                    </td>
+                    <td className="hidden xl:table-cell whitespace-nowrap">
+                      {invoice.clientPhone || "—"}
+                    </td>
                     <td className="whitespace-nowrap">
                       {invoice.date ? invoice.date.split("T")[0] : "—"}
                     </td>
@@ -168,11 +297,7 @@ export default function InvoicesTable({
                       </span>
                     </td>
                     <td className="text-right font-bold text-slate-800 whitespace-nowrap">
-                      {currency}
-                      {Number(invoice.total_price || 0).toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2
-                      })}
+                      {formatAmount(invoice.total_price)}
                     </td>
                     <td className="text-center relative">
                       <div
@@ -192,7 +317,11 @@ export default function InvoicesTable({
                         </button>
 
                         {isMenuOpen && (
-                          <ul className="absolute right-0 top-9 w-48 bg-white rounded-lg shadow-xl border border-slate-200 py-1.5 z-30 text-left text-sm">
+                          <ul
+                            className={`absolute right-0 ${
+                              openUpward ? "bottom-9" : "top-9"
+                            } w-48 bg-white rounded-lg shadow-xl border border-slate-200 py-1.5 z-30 text-left text-sm`}
+                          >
                             <li>
                               <Link
                                 to={`/invoices/invoiceDetails/${invoice._id}`}

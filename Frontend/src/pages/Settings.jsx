@@ -343,6 +343,7 @@ export default function Settings() {
                 text={saving ? "Saving..." : "Save Settings"}
                 style="btn_primary"
                 disabled={saving}
+                className="w-full sm:w-auto"
               />
             </div>
           </section>
@@ -358,18 +359,19 @@ export default function Settings() {
             Export a JSON backup of all your invoices and clients, restore the default showcase
             dataset, or start fresh with an empty workspace.
           </p>
-          <div className="flex flex-wrap gap-3 pt-1">
+          <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2.5 sm:gap-3 pt-1">
             <Button
               type="button"
               icon={<i className="fa-solid fa-file-export"></i>}
               text="Export JSON"
               style="btn_secondry"
               fun={handleExportJSON}
+              className="w-full sm:w-auto"
             />
             <button
               type="button"
               onClick={handleResetDemo}
-              className="px-4 h-[2.75rem] rounded-lg border border-cyan-600 text-cyan-700 hover:bg-cyan-50 font-semibold text-sm inline-flex items-center gap-2 cursor-pointer transition-colors"
+              className="w-full sm:w-auto px-4 h-[2.65rem] sm:h-[2.75rem] rounded-lg border border-cyan-600 text-cyan-700 hover:bg-cyan-50 font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
             >
               <i className="fa-solid fa-rotate-left"></i> Reset Demo Data
             </button>
@@ -379,6 +381,7 @@ export default function Settings() {
               text="Clear All Data"
               style="btn_danger"
               fun={() => setConfirmClearOpen(true)}
+              className="w-full sm:w-auto"
             />
           </div>
         </section>

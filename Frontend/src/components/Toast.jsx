@@ -26,7 +26,7 @@ const Toast = ({ message, type = "info", duration = 3200, onClose }) => {
   return (
     <div
       role="status"
-      className={`min-w-[280px] max-w-[380px] rounded-lg shadow-xl border px-4 py-3 flex items-center justify-between gap-3 transition-all ${
+      className={`w-full sm:w-auto sm:min-w-[280px] sm:max-w-[380px] rounded-lg shadow-xl border px-4 py-3 flex items-center justify-between gap-3 transition-all ${
         toastTypeStyles[type] || toastTypeStyles.info
       }`}
     >

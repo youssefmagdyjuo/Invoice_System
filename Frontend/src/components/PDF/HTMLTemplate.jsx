@@ -218,16 +218,36 @@ export default function HTMLTemplate({ invoice }) {
 
         @media (max-width: 640px) {
           .invoice-print-container {
-            padding: 20px;
+            padding: 16px;
+            border-radius: 8px;
           }
           .inv-header {
             flex-direction: column;
+            gap: 14px;
+            padding-bottom: 16px;
+            margin-bottom: 18px;
+          }
+          .inv-brand-title {
+            font-size: 20px;
+          }
+          .inv-badge-title {
+            font-size: 22px;
           }
           .inv-meta-right {
             text-align: left;
           }
           .inv-parties {
             grid-template-columns: 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+          }
+          .inv-table th,
+          .inv-table td {
+            padding: 8px 6px;
+            font-size: 12px;
+          }
+          .inv-summary-table {
+            width: 100%;
           }
         }
       `}</style>

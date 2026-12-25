@@ -2,7 +2,7 @@ import React from "react";
 import { generatePDF } from "../../utilities/generatePDF";
 import Button from "../Button";
 
-export default function GeneratePDF({ invoice }) {
+export default function GeneratePDF({ invoice, className = "" }) {
   return (
     <Button
       type="button"
@@ -10,6 +10,7 @@ export default function GeneratePDF({ invoice }) {
       text="Download PDF"
       fun={() => generatePDF(invoice)}
       style="btn_secondry"
+      className={className}
     />
   );
 }

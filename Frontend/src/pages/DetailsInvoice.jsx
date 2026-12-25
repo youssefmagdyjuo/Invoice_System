@@ -139,8 +139,8 @@ export default function DetailsInvoice() {
         setPrintState={setPrintState}
         title="Invoice Details & Edit"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-3 items-center">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5 items-center">
             <Button
               type="button"
               icon={<i className="fa-solid fa-check"></i>}
@@ -148,27 +148,28 @@ export default function DetailsInvoice() {
               style="btn_primary"
               disabled={!isFormValid || isSaving}
               fun={handleUpdate}
+              className="col-span-2 sm:col-span-1 w-full sm:w-auto"
             />
             <Link
               to={`/invoices/preview/${id}`}
-              className="inline-flex items-center justify-center gap-2 px-4 h-[2.75rem] rounded-lg border border-cyan-600 text-cyan-700 hover:bg-cyan-50 font-semibold text-sm transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-3.5 h-[2.65rem] sm:h-[2.75rem] rounded-lg border border-cyan-600 text-cyan-700 hover:bg-cyan-50 font-semibold text-xs sm:text-sm transition-colors"
             >
               <i className="fa-solid fa-eye"></i> Preview
             </Link>
-            <GeneratePDF invoice={invoice} />
+            <GeneratePDF invoice={invoice} className="w-full sm:w-auto" />
             <button
               type="button"
               onClick={handleDuplicate}
-              className="inline-flex items-center justify-center gap-2 px-4 h-[2.75rem] rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 font-semibold text-sm transition-colors cursor-pointer"
+              className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-2 px-3.5 h-[2.65rem] sm:h-[2.75rem] rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
             >
               <i className="fa-regular fa-copy"></i> Duplicate
             </button>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="grid grid-cols-2 sm:flex items-center gap-2.5 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
             <Link
               to="/invoices"
-              className="text-sm font-medium text-slate-500 hover:text-slate-700"
+              className="inline-flex items-center justify-center px-4 h-[2.65rem] sm:h-[2.75rem] rounded-lg border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-100"
             >
               Back
             </Link>
@@ -178,6 +179,7 @@ export default function DetailsInvoice() {
               text="Delete"
               style="btn_danger"
               fun={() => setOpenPopUp(true)}
+              className="w-full sm:w-auto"
             />
           </div>
         </div>

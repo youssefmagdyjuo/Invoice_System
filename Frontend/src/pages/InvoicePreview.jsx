@@ -66,17 +66,17 @@ export default function InvoicePreview() {
   return (
     <div className="page">
       <div className="max-w-[860px] mx-auto space-y-4">
-        <div className="no-print bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div className="no-print bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => navigate(-1)}
-              className="px-3 py-2 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 text-sm font-medium flex items-center gap-2 cursor-pointer"
+              className="px-3 py-2 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer shrink-0"
             >
               <i className="fa-solid fa-arrow-left"></i> Back
             </button>
-            <div>
-              <h2 className="font-bold text-slate-800 text-sm">
+            <div className="min-w-0">
+              <h2 className="font-bold text-slate-800 text-sm truncate">
                 Preview: {invoice.invoiceNumber}
               </h2>
               <p className="text-xs text-slate-500">
@@ -85,11 +85,11 @@ export default function InvoicePreview() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
             {invoice._id && (
               <Link
                 to={`/invoices/invoiceDetails/${invoice._id}`}
-                className="px-4 h-[2.5rem] rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-semibold inline-flex items-center gap-2"
+                className="px-3.5 h-[2.5rem] rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2"
               >
                 <i className="fa-solid fa-pen-to-square"></i> Edit
               </Link>
@@ -97,9 +97,11 @@ export default function InvoicePreview() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="px-4 h-[2.5rem] rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-semibold inline-flex items-center gap-2 shadow-sm cursor-pointer"
+              className={`px-3.5 h-[2.5rem] rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer ${
+                invoice._id ? "" : "col-span-2"
+              }`}
             >
-              <i className="fa-solid fa-print"></i> Print / Save as PDF
+              <i className="fa-solid fa-print"></i> Print / PDF
             </button>
           </div>
         </div>

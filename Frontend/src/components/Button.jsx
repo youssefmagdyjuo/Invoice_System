@@ -1,19 +1,26 @@
-import React from 'react'
+import React from "react";
 
-export default function Button({icon, type, text, fun,style ,disabled,id,name}) {
-    return (
-        <div>
-            <button
-                type={type}
-                onClick={fun}
-                className={`btn ${style}`}
-                disabled={disabled}
-                id={id}
-                name={name}
-            >
-                {icon} {text}
-                
-            </button>
-        </div>
-    )
+export default function Button({
+  icon,
+  type = "button",
+  text,
+  fun,
+  style = "",
+  disabled,
+  id,
+  name,
+  className = ""
+}) {
+  return (
+    <button
+      type={type}
+      onClick={fun}
+      className={`btn ${style} ${className}`.trim()}
+      disabled={disabled}
+      id={id}
+      name={name}
+    >
+      {icon} {text}
+    </button>
+  );
 }

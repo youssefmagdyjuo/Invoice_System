@@ -18,6 +18,7 @@ export default function Invoices() {
   const [clientPhone, setClientPhone] = useState("");
   const [clientCountry, setClientCountry] = useState("");
   const [invoiceDate, setInvoiceDate] = useState("");
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
   useEffect(() => {
     const fetchInvoices = async () => {
@@ -77,6 +78,7 @@ export default function Invoices() {
     }
   ];
 
+  const advancedCount = [clientCountry, clientPhone, invoiceDate].filter(Boolean).length;
   const hasActiveFilters = Boolean(
     clientName || clientPhone || clientCountry || invoiceDate || specificCard !== "all"
   );
@@ -91,28 +93,29 @@ export default function Invoices() {
 
   return (
     <div className="page">
-      <div className="page_container space-y-5">
+      <div className="page_container space-y-4 sm:space-y-5">
         {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
-            <h1 className="text-2xl font-bold text-slate-800">Invoices</h1>
-            <p className="text-sm text-slate-500">
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-800">Invoices</h1>
+            <p className="text-xs sm:text-sm text-slate-500">
               Search, filter, update status, and export PDF invoices
             </p>
           </div>
-          <Link to="/createInvoice">
+          <Link to="/createInvoice" className="w-full sm:w-auto">
             <Button
               type="button"
               icon={<i className="fa-solid fa-plus"></i>}
               text="Create Invoice"
               style="btn_primary"
+              className="w-full sm:w-auto"
             />
           </Link>
         </div>
 
         {/* Status Summary Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          {cards.map((card) => {
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
+          {cards.map((card, idx) => {
             const totalAmount = card.items.reduce(
               (sum, inv) => sum + Number(inv.total_price || 0),
               0
@@ -123,25 +126,31 @@ export default function Invoices() {
                 type="button"
                 key={card.state}
                 onClick={() => setSpecificCard(card.state)}
-                className={`text-left rounded-xl border p-3.5 transition-all cursor-pointer bg-white hover:shadow-sm ${
-                  isSelected ? card.borderActive : "border-slate-200"
-                }`}
+                className={`text-left rounded-xl border p-3 sm:p-3.5 transition-all cursor-pointer bg-white hover:shadow-sm ${
+                  idx === 0 ? "col-span-2 sm:col-span-1" : ""
+                } ${isSelected ? card.borderActive : "border-slate-200"}`}
               >
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="text-xs font-semibold text-slate-600">{card.title}</span>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <span className="text-xs font-semibold text-slate-600 truncate">
+                    {card.title}
+                  </span>
                   <span
-                    className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs ${card.accent}`}
+                    className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs shrink-0 ${card.accent}`}
                   >
                     <i className={card.icon}></i>
                   </span>
                 </div>
-                <div className="text-xl font-extrabold text-slate-800">{card.items.length}</div>
-                <div className="text-xs text-slate-500 font-medium mt-0.5 truncate">
-                  {currency}
-                  {totalAmount.toLocaleString(undefined, {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2
-                  })}
+                <div className="flex items-baseline justify-between gap-2 sm:block">
+                  <div className="text-lg sm:text-xl font-extrabold text-slate-800">
+                    {card.items.length}
+                  </div>
+                  <div className="text-xs text-slate-500 font-medium truncate">
+                    {currency}
+                    {totalAmount.toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2
+                    })}
+                  </div>
                 </div>
               </button>
             );
@@ -149,13 +158,41 @@ export default function Invoices() {
         </div>
 
         {/* Search & Filter Controls */}
-        <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <Input
-              placeholder="Search client or invoice #..."
-              value={clientName}
-              fun={(e) => setClientName(e.target.value)}
-            />
+        <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 sm:p-3.5 space-y-3">
+          <div className="flex items-center gap-2 sm:hidden">
+            <div className="flex-1">
+              <Input
+                placeholder="Search client or invoice #..."
+                value={clientName}
+                fun={(e) => setClientName(e.target.value)}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowAdvancedFilters((prev) => !prev)}
+              className={`h-[2.65rem] px-3 rounded-lg border text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                showAdvancedFilters || advancedCount > 0
+                  ? "bg-cyan-600 text-white border-cyan-600"
+                  : "bg-white text-slate-700 border-slate-300"
+              }`}
+            >
+              <i className="fa-solid fa-sliders"></i>
+              <span>Filters{advancedCount > 0 ? ` (${advancedCount})` : ""}</span>
+            </button>
+          </div>
+
+          <div
+            className={`${
+              showAdvancedFilters ? "grid" : "hidden"
+            } sm:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3`}
+          >
+            <div className="hidden sm:block">
+              <Input
+                placeholder="Search client or invoice #..."
+                value={clientName}
+                fun={(e) => setClientName(e.target.value)}
+              />
+            </div>
             <Input
               placeholder="Filter by country..."
               value={clientCountry}
@@ -186,7 +223,7 @@ export default function Invoices() {
           )}
         </div>
 
-        {/* Invoices Table */}
+        {/* Invoices List / Table */}
         <InvoicesTable
           stateInvoiceUi={specificCard}
           clientName={clientName}

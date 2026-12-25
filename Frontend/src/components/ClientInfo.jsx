@@ -42,10 +42,10 @@ export default function ClientInfo() {
           <i className="fa-solid fa-user-tag text-cyan-600"></i> Client Details
         </h3>
         {availableClients.length > 0 && (
-          <div className="flex items-center gap-2 text-xs text-slate-500">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 text-xs text-slate-500 w-full sm:w-auto">
             <span className="shrink-0">Quick fill client:</span>
             <select
-              className="!w-auto border border-slate-300 rounded-md px-2.5 py-1 text-xs text-slate-700 bg-white cursor-pointer"
+              className="w-full sm:!w-auto border border-slate-300 rounded-md px-2.5 py-1.5 text-xs text-slate-700 bg-white cursor-pointer"
               onChange={handleSelectClient}
               value={clientId || ""}
             >
